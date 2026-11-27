@@ -27,6 +27,7 @@
 8. [Installation](#installation)
 9. [Building from Source](#building-from-source)
 10. [License](#license)
+11. [Acknowledgments](#acknowledgments)
 
 ---
 
@@ -164,4 +165,6 @@ This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**
 
 ---
 
-*Built with Gemini.*
+## Acknowledgments
+
+Developed with AI assistance from Google Gemini.
