@@ -1,0 +1,75 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>ROProceduralEngine</AssemblyName>
+    <RootNamespace>ROProceduralEngine</RootNamespace>
+    <LangVersion>7.3</LangVersion>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Deterministic>true</Deterministic>
+    <Optimize>true</Optimize>
+
+    <!-- KSP 1.12.x kurulum dizini -->
+    <KSPDir Condition="'$(KSPDir)' == '' And '$(KSP_DIR)' != ''">$(KSP_DIR)</KSPDir>
+    <KSPDir Condition="'$(KSPDir)' == ''">C:\Games\KerbalSpaceProgram\English</KSPDir>
+    <KSPManagedDir>$(KSPDir)\KSP_x64_Data\Managed</KSPManagedDir>
+    <GameDataOutDir>$(MSBuildProjectDirectory)\GameData\ROProceduralEngine\Plugins</GameDataOutDir>
+  </PropertyGroup>
+
+  <!-- Zorunlu KSP 1.12 & Unity 2019.4.18f1 Referansları (Private=False ile DLL kopyalanmaz) -->
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(KSPManagedDir)\Assembly-CSharp.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Assembly-CSharp-firstpass">
+      <HintPath>$(KSPManagedDir)\Assembly-CSharp-firstpass.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(KSPManagedDir)\UnityEngine.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(KSPManagedDir)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>$(KSPManagedDir)\UnityEngine.PhysicsModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(KSPManagedDir)\UnityEngine.UI.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.IMGUIModule">
+      <HintPath>$(KSPManagedDir)\UnityEngine.IMGUIModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TextRenderingModule">
+      <HintPath>$(KSPManagedDir)\UnityEngine.TextRenderingModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>$(KSPManagedDir)\UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AnimationModule">
+      <HintPath>$(KSPManagedDir)\UnityEngine.AnimationModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!--
+    Not: RealFuels, SolverEngines, TestLite ve RP-1 (RP0.dll) entegrasyonları
+    Reflection + KSP Base-Class (ModuleEnginesFX / ConfigNode) köprüsüyle yazıldığı için
+    bu modların DLL'lerine derleme zamanında (hard-reference) bağımlılık zorunlu değildir;
+    sürüm uyuşmazlığı riskini sıfıra indirir.
+  -->
+
+  <Target Name="PostBuildCopy" AfterTargets="Build">
+    <MakeDir Directories="$(GameDataOutDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GameDataOutDir)" />
+  </Target>
+
+</Project>
