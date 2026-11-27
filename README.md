@@ -11,117 +11,110 @@
 [![Target](https://img.shields.io/badge/.NET-4.7.2-purple.svg)]()
 [![Mode](https://img.shields.io/badge/Mode-Stock%20%7C%20RSS%2FRO%2FRP--1-success.svg)]()
 
-<img src="docs/images/hero-banner.jpg" alt="ROProceduralEngine Hero Banner" width="100%" />
-
 </div>
 
 ---
 
-## İçindekiler / Table of Contents
+## Table of Contents
 
-1. [Genel Bakış (Overview)](#genel-bakış-overview)
-2. [Çift Modlu Mimari: Stock KSP vs. RSS / RO / RP-1](#çift-modlu-mimari-stock-ksp-vs-rss--ro--rp-1)
-3. [3D Prosedürel Geometri ve Güç Çevrimleri](#3d-prosedürel-geometri-ve-güç-çevrimleri)
-4. [Waterfall Dinamik Alev ve Renk Entegrasyonu](#waterfall-dinamik-alev-ve-renk-entegrasyonu)
-5. [RP-1 Teknoloji Ağacı, Ekonomi ve Mühendislik Modelleri](#rp-1-teknoloji-ağacı-ekonomi-ve-mühendislik-modelleri)
-6. [Genişletilmiş 17 Yakıt Matrisi (RealFuels & Stock)](#genişletilmiş-17-yakıt-matrisi-realfuels--stock)
-7. [Görev Optimizasyonu (Mission Optimizer Studio)](#görev-optimizasyonu-mission-optimizer-studio)
-8. [Kurulum (Installation)](#kurulum-installation)
-9. [Kaynak Koddan Derleme (Building from Source)](#kaynak-koddan-derleme-building-from-source)
-10. [Lisans (License)](#lisans-license)
-
----
-
-## Genel Bakış (Overview)
-
-**ROProceduralEngine**, Kerbal Space Program içerisinde tek bir parametrik parça (`RO_ProceduralLiquidEngine`) üzerinden gerçek zamanlı olarak roket motoru tasarlamanızı sağlayan kapsamlı bir mühendislik eklentisidir.
-
-Motorun **boğaz çapı ($D_t$)**, **genişleme oranı ($\varepsilon$)**, **nozül konturu**, **güç çevrimi**, **yanma odası basıncı ($P_c$)**, **karışım oranı ($O/F$)** ve **karakteristik uzunluğu ($L^*$)** değiştikçe:
-* Motorun **3D gövde geometrisi**, türbopompa/ön-yanma odası yerleşimi, besleme boruları ve gimbal aktüatörleri VAB/SPH içinde anlık olarak yeniden şekillenir.
-* **1-Boyutlu İzentropik Gaz Dinamiği Çözücüsü** $I_{sp}$, itki, çıkış basıncı ($P_e$), Summerfield akış ayrılması, kuru kütle ve maliyeti gerçek zamanlı hesaplar.
-* **Detailed Menu** penceresi üzerinden canlı 2D kesit önizlemesi, dönem (Tech Era) seçimi ve görev profiline göre tek tıkla optimizasyon yapılabilir.
+1. [Overview](#overview)
+2. [Dual-Mode Architecture: Stock KSP vs. RSS / RO / RP-1](#dual-mode-architecture-stock-ksp-vs-rss--ro--rp-1)
+3. [3D Procedural Geometry & Power Cycles](#3d-procedural-geometry--power-cycles)
+4. [Waterfall Dynamic Plume Integration](#waterfall-dynamic-plume-integration)
+5. [RP-1 Tech Tree, Economics & Engineering Models](#rp-1-tech-tree-economics--engineering-models)
+6. [Propellant Matrix (Stock & RealFuels)](#propellant-matrix-stock--realfuels)
+7. [Mission Optimizer Studio](#mission-optimizer-studio)
+8. [Installation](#installation)
+9. [Building from Source](#building-from-source)
+10. [License](#license)
 
 ---
 
-## Çift Modlu Mimari: Stock KSP vs. RSS / RO / RP-1
+## Overview
 
-[`RP1TechManager`](Source/Managers/RP1TechManager.cs) oyun açılışında yüklü modları (`RealFuels`, `RealismOverhaul`, `RP0`, `TestLite`) otomatik algılar ve motorun tüm kurallarını aktif ortama göre uyarlar:
+**ROProceduralEngine** is a parametric liquid-propellant rocket engine mod for Kerbal Space Program. Through a single procedural part (`RO_ProceduralLiquidEngine`) and an interactive **Detailed Menu** designer in the VAB/SPH, you can customize an engine's **throat diameter ($D_t$)**, **expansion ratio ($\varepsilon$)**, **nozzle contour**, **power cycle**, **chamber pressure ($P_c$)**, **mixture ratio ($O/F$)**, and **characteristic length ($L^*$)** in real time.
 
-| Özellik | Stock KSP Modu | RSS / RO / RP-1 Modu |
+Every parameter change immediately updates:
+* **3D Procedural Mesh:** Chamber geometry, nozzle contour, turbomachinery powerhead, feed plumbing, and gimbal actuators morph dynamically inside the editor.
+* **1D Isentropic Gas Dynamics Solver:** Computes vacuum & sea-level $I_{sp}$, thrust, exit pressure ($P_e$), Summerfield flow separation, dry mass, and hardware cost.
+* **Live 2D Cross-Section Preview:** Real-time CAD blueprint and plume color preview inside the Engine Designer window.
+
+---
+
+## Dual-Mode Architecture: Stock KSP vs. RSS / RO / RP-1
+
+[`RP1TechManager`](Source/Managers/RP1TechManager.cs) automatically detects at startup whether `RealFuels`, `RealismOverhaul`, `RP0`, or `TestLite` is installed and adapts the entire mod's behavior accordingly:
+
+| Feature | Stock KSP Mode | RSS / RO / RP-1 Mode |
 | :--- | :--- | :--- |
-| **Motor Çözücü** | `ModuleEnginesFX` | `ModuleEnginesRF` + `ModuleEngineConfigs` |
-| **Yakıt Seçenekleri** | `LiquidFuel + Oxidizer`, `MonoPropellant`, `LiquidFuel` | 17 RealFuels / CRP yakıt kombinasyonu (5 kategori) |
-| **Ateşleme (Ignitions)** | **Sınırsız** (PAW ve UI'da gizli) | Teknoloji kilitli (`0 = Pad-Only` .. `50x`) + $\alpha^{n-1}$ maliyet |
-| **Gaz Kolu (Throttle)** | **%0 – %100 tam kısma** (gizli) | Teknoloji tabanlı minimum gaz kolu tabanı (`%100` → `%10`) |
-| **Yanma Süresi (Burn Time)** | **Sınırsız** (gizli) | Soğutma mimarisine göre sert tavan + TestLite overburn |
-| **Ullage** | Kapalı (`False`) | Aktif (`True`) |
-| **Teknoloji Ağacı** | Stock KSP R&D düğümleri | RP-1 R&D düğümleri + `ROpE_TechAndRules.cfg` |
-| **Waterfall Plume** | Aktif (Waterfall yüklüyse) | Aktif (yakıt & $O/F$ duyarlı şablon + GG yan egzoz) |
+| **Engine Solver** | `ModuleEnginesFX` | `ModuleEnginesRF` + `ModuleEngineConfigs` |
+| **Propellants** | `LiquidFuel + Oxidizer`, `MonoPropellant`, `LiquidFuel` | 17 RealFuels / CRP propellant combinations (5 categories) |
+| **Ignitions** | **Unlimited** (hidden in PAW & UI) | Tech-gated (`0 = Pad-Only` .. `50x`) + exponential cost $\alpha^{n-1}$ |
+| **Throttle Range** | **Full 0% – 100%** (hidden in PAW & UI) | Tech-gated minimum throttle floor (`100%` down to `10%`) |
+| **Rated Burn Time** | **Unlimited** (hidden in PAW & UI) | Cooling-limited hard cap + TestLite overburn failure curve |
+| **Ullage** | Disabled (`False`) | Enabled (`True`) |
+| **Tech Tree** | Stock KSP R&D nodes | RP-1 R&D nodes + `ROpE_TechAndRules.cfg` |
+| **Waterfall Plumes** | Active (when Waterfall is installed) | Active (propellant & $O/F$-reactive templates + GG dump stack) |
 
 ---
 
-## 3D Prosedürel Geometri ve Güç Çevrimleri
+## 3D Procedural Geometry & Power Cycles
 
-<div align="center">
-  <img src="docs/images/architectures.jpg" alt="Nozül ve Güç Çevrimi Mimarileri" width="100%" />
-</div>
+[`EngineGeometryBuilder`](Source/Geometry/EngineGeometryBuilder.cs) and [`EngineMaterialPalette`](Source/Geometry/EngineMaterialPalette.cs) generate zero-allocation procedural meshes (`Mesh.Clear` reuse) tailored to your selected architecture:
 
-[`EngineGeometryBuilder`](Source/Geometry/EngineGeometryBuilder.cs) ve [`EngineMaterialPalette`](Source/Geometry/EngineMaterialPalette.cs), sıfır bellek sızıntılı prosedürel mesh üretimiyle seçilen mimariye göre motorun fiziksel yapısını değiştirir:
-
-* **Nozül Konturları (`NozzleType`):**
-  * **Bell (Rao Parabolik Çan):** Genişleme oranına ($\varepsilon$) ve çan boyu çarpanına göre otomatik takviye kuşakları ve yüksek $\varepsilon$ değerlerinde koyu radyatif Niobium/Karbon-Karbon etek geçişi.
-  * **Conical (15° Konik):** Erken dönem düz 15° konik kontur ve boyuna yapısal takviye kaburgaları.
-  * **Annular Aerospike:** Çevresel ayrık mini yanma odaları, toroidal halka manifoldu ve irtifa kompanzasyonlu merkez kesik tıkaç (plug).
-* **Güç Çevrimleri (`EngineCycleType`):**
-  * **Pressure-Fed:** Türbopompa olmadan açık üçgen uzay-kafes (spaceframe truss) dikmeleri ve küresel helyum basınç regülatörü.
-  * **Gas Generator:** Yan eksenli türbopompa, düşük $\varepsilon$'de ikincil egzoz alevli açık türbin bacası (*dump stack*), yüksek $\varepsilon$'de çanı saran aspiratör halkası.
-  * **Staged Combustion:** Kerolox/hipergoliklerde tek dev oksitleyici-zengin ön-yanma kulesi (RD-180/191 tarzı), kriyojeniklerde ikiz simetrik ön-yanma odası (RS-25/Raptor tarzı) ve kalın *gooseneck* sıcak gaz boruları.
-  * **Expander Cycle:** Açık borusal kafes, yatay yüksek devirli türbopompa ve nozül ceketinden türbine dönen ısı eşanjörü borusu.
+* **Nozzle Contours (`NozzleType`):**
+  * **Bell (Rao Parabolic Bell):** High-efficiency parabolic contour with structural stiffening rings scaled by $\varepsilon$ and $P_c$, plus dark radiative niobium/carbon-carbon skirt transitions at high expansion ratios.
+  * **Conical (15°):** Early-era straight 15° cone with longitudinal stiffening ribs.
+  * **Annular Aerospike:** Altitude-compensating truncated plug with discrete annular thrust chambers and toroidal feed manifolds.
+* **Power Cycles (`EngineCycleType`):**
+  * **Pressure-Fed:** Open triangular spaceframe truss struts, spherical helium pressure regulator, and direct propellant feed lines (no turbopump).
+  * **Gas Generator:** Side-mounted turbopump assembly with an open turbine exhaust dump pipe (with secondary Waterfall plume) at lower $\varepsilon$, or a wrap-around aspirator collar at vacuum $\varepsilon$.
+  * **Staged Combustion:** Single large oxidizer-rich preburner tower (RD-180/191 style) for kerolox/hypergolics, or twin symmetric fuel/oxidizer preburners (RS-25/Raptor style) with hot-gas gooseneck ducts for cryogenics.
+  * **Expander Cycle:** Open tubular thrust truss, horizontal high-RPM turbopump, and regenerative jacket-to-turbine return loop.
 
 ---
 
-## Waterfall Dinamik Alev ve Renk Entegrasyonu
+## Waterfall Dynamic Plume Integration
 
-<div align="center">
-  <img src="docs/images/propellant-plumes.jpg" alt="Waterfall Yakıt Alevleri" width="100%" />
-</div>
+[`WaterfallIntegrationHelper`](Source/Integration/WaterfallIntegrationHelper.cs) dynamically updates `ModuleWaterfallFX` templates, nozzle-exit scaling, and secondary gas-generator exhaust plumes based on propellant chemistry and $O/F$ ratio:
 
-[`WaterfallIntegrationHelper`](Source/Integration/WaterfallIntegrationHelper.cs), seçili yakıta, $O/F$ karışım oranına, nozül çıkış çapına ($D_e$) ve Gas Generator açık türbin egzozuna göre `ModuleWaterfallFX` şablonlarını ve ölçeklerini çalışma zamanında günceller:
-
-* **Kerolox / RG-1 / Syntin:** Parlak altın-turuncu Mach elmaslı alev (`waterfall-kerolox-*`).
-* **Hydrolox ($LH_2/LOX$):** Yarı şeffaf buz mavisi / UV egzoz (`waterfall-hydrolox-*`).
-* **Methalox ($CH_4/LOX$):** Mor-eflatun ve camgöbeği Mach elmasları (`waterfall-methalox-*`).
-* **Hipergolikler ($UDMH/NTO$, $AZ50/NTO$, $MMH/MON3$):** Kehribar-şeftali ve vakumda hayalet beyazı (`waterfall-hypergolic-*`).
-* **Pentaborane ($B_5H_9$):** Karakteristik zümrüt yeşili bor oksit alevi (`rowaterfall-hypergolic-udmh-pentaborane-lower-1`).
-* **Flor Bazlılar ($F_2/H_2$, $FLOX70$, $OF_2$):** Elektrik camgöbeği-mor yüksek enerjili alev.
-* **Aluminized Slurry:** Akkor beyaz-altın $Al_2O_3$ partikül egzozu.
+* **Kerolox / RG-1 / Syntin:** Bright golden-amber exhaust with Mach diamonds.
+* **Hydrolox ($LH_2/LOX$):** Translucent ice-blue / UV plume.
+* **Methalox ($CH_4/LOX$):** Violet-magenta to cyan Mach diamonds.
+* **Hypergolics ($UDMH/NTO$, $AZ50/NTO$, $MMH/MON3$):** Amber-peach at sea level, ghost-white in vacuum.
+* **Pentaborane ($B_5H_9$):** Signature emerald-green boron-oxide flame.
+* **Fluorine Oxidizers ($F_2/H_2$, $FLOX70$, $OF_2$):** High-energy electric cyan-violet plume.
+* **Aluminized Slurry:** Incandescent white-gold $Al_2O_3$ particle exhaust.
 
 ---
 
-## RP-1 Teknoloji Ağacı, Ekonomi ve Mühendislik Modelleri
+## RP-1 Tech Tree, Economics & Engineering Models
 
-RSS/RO/RP-1 modunda [`RP1TechManager`](Source/Managers/RP1TechManager.cs), [`EngineEconomics`](Source/Physics/EngineEconomics.cs) ve [`PAWRangeController`](Source/UI/PAWRangeController.cs) birlikte çalışarak 5 temel mühendislik kuralını uygular:
+When running with RSS/RO/RP-1, [`RP1TechManager`](Source/Managers/RP1TechManager.cs), [`EngineEconomics`](Source/Physics/EngineEconomics.cs), and [`PAWRangeController`](Source/UI/PAWRangeController.cs) enforce five coupled engineering systems:
 
-1. **Üstel Ateşleme Maliyeti ve Kartuş Ağırlığı:**
-   * `TL0` döneminde yalnızca harici yer ateşlemesi (`0` relight / `literalZeroIgnitions = True`) mümkündür; ileri düğümlerle ateşleme tavanı yükselir.
-   * Her ilave ateşleme kuru kütleye spin-up gaz tüpü/kartuş kütlesi ekler ve maliyeti üstel olarak artırır:
+1. **Exponential Ignition Cost & Cartridge Mass:**
+   * Early `TL0` pumped engines are restricted to external pad ignition (`0` relights via `literalZeroIgnitions = True`).
+   * Each additional relight adds inert spin-up gas bottle / TEA-TEB cartridge dry mass and scales hardware & RP-1 tooling costs exponentially:
      $$\text{Cost}_{\text{ignition}} = \text{BaseCost} \times \alpha^{\,n_{\text{ignitions}} - 1}$$
-2. **Kademeli Gaz Kolu Tabanı (Throttle Floor):**
-   * Erken motorlar `%100` sabit itkiyle kilitlidir; teknoloji ilerledikçe ve iniş motoru düğümleri (`earlyLanding`, `lunarLanding`, `reusability`) açıldıkça minimum gaz kolu tabanı `%85` → `%70` → `%30` → `%10` seviyesine iner ve hem `Detailed Menu` hem de sağ tık `UI_FloatRange` slider'ları çalışma anında kilitlenir.
-3. **Teknoloji Verimlilik Eğrileri ($\eta_{c^*}$, $\eta_F$, $P_{c,\max}$, $TWR$):**
-   * `ResearchAndDevelopment.GetTechnologyState(...)` üzerinden okunan aktif düğümlere göre yanma verimi, nozül çıkış verimi, basınç tavanı ve turbopompa/gövde kütle çarpanları gerçek zamanlı ölçeklenir.
-4. **Ayarlanabilir Yanma Süresi (Rated Burn Time) ve Asimptotik Bariyer:**
-   * Soğutma mimarisine göre sert tavanlar uygulanır (*Solid Radiative/Ablative* max `60 s`, *Early Regenerative* max `180 s`, *Adv. Milled Regenerative* `380–1250 s+`).
-   * İzin verilen maksimum yanma süresine yaklaştıkça kütle ve maliyet asimptotik olarak artar, `ModuleTestLite` üzerindeki `overBurnTime` marjı dik şekilde daralır.
-5. **Genişletilebilir Konfigürasyon:**
-   * Tüm katsayılar, RP-1 düğüm adları ve yakıt kilitleri derleme gerektirmeden [`ROpE_TechAndRules.cfg`](GameData/ROProceduralEngine/Config/ROpE_TechAndRules.cfg) üzerinden düzenlenebilir.
+2. **Progressive Throttle Floor (`UI_FloatRange` Runtime Clamping):**
+   * Early engines are locked to `100%` fixed thrust. As propulsion and landing nodes (`earlyLanding`, `lunarLanding`, `reusability`) unlock, the minimum throttle floor drops (`85%` → `70%` → `30%` → `10%`), clamping both the Detailed Menu and PAW sliders at runtime.
+3. **Tech-Level Efficiency Curves ($\eta_{c^*}$, $\eta_F$, $P_{c,\max}$, $TWR$):**
+   * Queries `ResearchAndDevelopment.GetTechnologyState(...)` live to scale characteristic velocity efficiency, nozzle thrust efficiency, chamber pressure ceiling, and turbopump/structural mass multipliers.
+4. **User-Adjustable Rated Burn Time & Hard Cooling Limits:**
+   * Cooling architecture enforces hard ceilings (*Solid Radiative/Ablative* max `60 s`, *Early Regenerative* max `180 s`, *Adv. Milled Regenerative* `380–1250 s+`).
+   * Approaching the thermal ceiling causes asymptotic mass and cost growth and sharply shrinks `overBurnTime` on `ModuleTestLite`.
+5. **Extensible Config File:**
+   * All economic constants, RP-1 tech node names, and propellant unlock rules can be customized without recompiling in [`ROpE_TechAndRules.cfg`](GameData/ROProceduralEngine/Config/ROpE_TechAndRules.cfg).
 
 ---
 
-## Genişletilmiş 17 Yakıt Matrisi (RealFuels & Stock)
+## Propellant Matrix (Stock & RealFuels)
 
-* **Stock KSP Modunda:** `LiquidFuel + Oxidizer`, `MonoPropellant`, `LiquidFuel`
-* **RSS / RO Modunda (5 Kategori, 17 Yakıt):**
+* **Stock KSP Mode:**
+  * `LiquidFuel + Oxidizer` (standard `0.45 / 0.55` ratio)
+  * `MonoPropellant`
+  * `LiquidFuel` (pure liquid fuel)
+* **RSS / RO Mode (17 Propellants across 5 Categories):**
   * **Hydrocarbon & Alcohol:** `Ethanol75/LOX`, `Kerolox (RP-1/LOX)`, `RG-1/LOX`, `Syntin/LOX`
   * **Hypergolic Storable:** `UDMH/NTO`, `Aerozine50/NTO`, `MMH/MON3`
   * **Cryogenic:** `Hydrolox (LH2/LOX)`, `Methalox (CH4/LOX)`
@@ -130,41 +123,45 @@ RSS/RO/RP-1 modunda [`RP1TechManager`](Source/Managers/RP1TechManager.cs), [`Eng
 
 ---
 
-## Görev Optimizasyonu (Mission Optimizer Studio)
+## Mission Optimizer Studio
 
-[`EngineOptimizationSolver`](Source/Physics/EngineOptimizationSolver.cs) penceredeki **Optimize** bölümünden seçilen görev profiline göre $\varepsilon$, $P_c$, $O/F$ ve çan boyunu otomatik ayarlar:
+[`EngineOptimizationSolver`](Source/Physics/EngineOptimizationSolver.cs) automatically tunes $\varepsilon$, $P_c$, $O/F$, and bell length for your mission profile:
 
-* **Sea level:** 1 atm kalkışta akış ayrılması olmadan maksimum deniz seviyesi itkisi.
-* **Ascent:** Rampada akış ayrılması olmadan deniz seviyesinden vakuma dengelenmiş 1. kademe yükseliş verimi.
-* **Vacuum:** Üst kademe ve derin uzay için maksimum vakum $I_{sp}$.
-* **Max TWR:** Nozül ağırlığı ile itki arasındaki en iyi motor itki/ağırlık dengesi.
-* **Reliability:** TestLite yanma süresi ve çevrim güvenilirliği odaklı insanlı görev profili.
-* **Fit SL / Fit vac (Target Thrust Sizer):** İstenen hedef itki (kN) için gerekli boğaz çapını ($D_t$) ikili arama (binary search) ile milimetrik olarak çözer.
-
----
-
-## Kurulum (Installation)
-
-1. İndirdiğiniz paketteki `GameData/ROProceduralEngine` klasörünü KSP ana dizinindeki `GameData/` içine kopyalayın.
-2. **Gerekli Bağımlılıklar:**
-   * **Stock KSP:** [ModuleManager](https://github.com/sarbian/ModuleManager) *(Waterfall kullanıyorsanız otomatik desteklenir).*
-   * **RSS / RO / RP-1 (Opsiyonel Tam Gerçekçilik):** `RealFuels`, `RealismOverhaul`, `CommunityResourcePack`, `Waterfall`, `TestLite` / `RP-1`.
-3. VAB/SPH'de **Engines** kategorisinden **`Procedural Liquid Rocket Engine`** parçasını ekleyin, sağ tıklayıp **`Detailed Menu`** butonuna basın.
+* **Sea level:** Maximizes 1 atm liftoff thrust without flow separation.
+* **Ascent:** Balances sea-level to vacuum performance for first-stage boosters.
+* **Vacuum:** Maximizes vacuum $I_{sp}$ for upper stages and deep-space propulsion.
+* **Max TWR:** Optimizes engine thrust-to-weight ratio for compact stages.
+* **Reliability:** Prioritizes crewed-safe chamber pressure and TestLite burn reliability.
+* **Fit SL / Fit vac:** Uses binary search on throat diameter ($D_t$) to match an exact target thrust (kN).
 
 ---
 
-## Kaynak Koddan Derleme (Building from Source)
+## Installation
 
-Proje `.NET Framework 4.7.2` (`C# 7.3`) hedefler ve RealFuels / TestLite / RP-1 / Waterfall ile reflection tabanlı gevşek bağlı (loose-coupled) çalıştığı için yalnızca KSP 1.12.x `Managed` DLL'lerine ihtiyaç duyar:
+1. Copy `GameData/ROProceduralEngine` into your KSP `GameData/` directory.
+2. **Dependencies:**
+   * **Stock KSP:** [ModuleManager](https://github.com/sarbian/ModuleManager) *(Waterfall is automatically supported if installed).*
+   * **RSS / RO / RP-1 (Optional):** `RealFuels`, `RealismOverhaul`, `CommunityResourcePack`, `Waterfall`, `TestLite` / `RP-1`.
+3. In the VAB/SPH, place **`Procedural Liquid Rocket Engine`** from the **Engines** category, right-click it, and click **`Detailed Menu`**.
+
+---
+
+## Building from Source
+
+The project targets `.NET Framework 4.7.2` (`C# 7.3`) and uses reflection-based integration for RealFuels, TestLite, RP-1, and Waterfall, requiring only stock KSP 1.12.x managed assemblies:
 
 ```powershell
 dotnet build ROProceduralEngine.csproj -c Release -p:KSPDir="C:\Games\KerbalSpaceProgram\English"
 ```
 
-Derleme sonrası oluşan `ROProceduralEngine.dll` otomatik olarak `GameData/ROProceduralEngine/Plugins/` dizinine kopyalanır.
+The compiled `ROProceduralEngine.dll` is automatically copied to `GameData/ROProceduralEngine/Plugins/`.
 
 ---
 
-## Lisans (License)
+## License
 
-Bu proje **GNU General Public License v3.0 (GPL-3.0)** altında lisanslanmıştır. Ayrıntılar için [`LICENSE`](LICENSE) dosyasına bakabilirsiniz.
+This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see the [`LICENSE`](LICENSE) file for details.
+
+---
+
+*Built with Gemini.*
