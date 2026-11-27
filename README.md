@@ -41,6 +41,8 @@ Every parameter change immediately updates:
 * **1D Isentropic Gas Dynamics Solver:** Computes vacuum & sea-level $I_{sp}$, thrust, exit pressure ($P_e$), Summerfield flow separation, dry mass, and hardware cost.
 * **Live 2D Cross-Section Preview:** Real-time CAD blueprint and plume color preview inside the Engine Designer window.
 
+<img width="857" height="623" alt="image" src="https://github.com/user-attachments/assets/209bde72-9f9e-4563-afb6-51383c9282b5" />
+
 ---
 
 ## Dual-Mode Architecture: Stock KSP vs. RSS / RO / RP-1
