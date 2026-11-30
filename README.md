@@ -15,7 +15,7 @@
 
 ---
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/f2e77215-62f4-4970-bb14-ad91cd48f640" />
-
+Image by FakeKerman
 
 ## Table of Contents
 
